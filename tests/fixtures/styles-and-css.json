@@ -44,7 +44,7 @@
         "background": {
           "desktop": {
             "color": {
-              "value": "#eeeeee"
+              "value": "#f7f7f7"
             }
           }
         },
@@ -54,6 +54,7 @@
               "styles": {
                 "all": {
                   "width": "2px",
+                  "style": "solid",
                   "color": "#cccccc"
                 }
               }
@@ -103,10 +104,14 @@
     "useAjax": "on",
     "titleSize": "28px",
     "labelFontSize": "15px",
-    "inputBgNormalized": "#eeeeee",
+    "inputBgNormalized": "#f7f7f7",
     "buttonBg": "#0066cc",
     "cssFieldLabel": "color: red;",
     "cssButton": "text-transform: uppercase;",
-    "mappedContains": ["title", "label.font→field.labelFont", "inputGeneral.background", "submitButton→button", "css.label→fieldLabel", "css.submitButton→button"]
+    "mappedContains": ["title", "label.font→field.labelFont", "inputGeneral.background", "inputGeneral.border", "submitButton→button", "css.label→fieldLabel", "css.submitButton→button"],
+    "borderWidth": "2px",
+    "borderColor": "#cccccc"
   }
 }
+
+

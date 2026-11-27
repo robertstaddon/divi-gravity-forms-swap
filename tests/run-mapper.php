@@ -118,6 +118,38 @@ foreach ( $files as $file ) {
 		}
 	}
 
+	if ( isset( $expect['borderWidth'] ) || isset( $expect['borderColor'] ) || isset( $expect['borderStyle'] ) ) {
+		$border_all = $attrs['field']['decoration']['border']['desktop']['value']['styles']['all'] ?? array();
+		if ( isset( $expect['borderWidth'] ) && ( $border_all['width'] ?? null ) !== $expect['borderWidth'] ) {
+			$errors[] = 'borderWidth expected ' . $expect['borderWidth'] . ', got ' . var_export( $border_all['width'] ?? null, true );
+		}
+		if ( isset( $expect['borderColor'] ) && ( $border_all['color'] ?? null ) !== $expect['borderColor'] ) {
+			$errors[] = 'borderColor expected ' . $expect['borderColor'] . ', got ' . var_export( $border_all['color'] ?? null, true );
+		}
+		if ( isset( $expect['borderStyle'] ) && ( $border_all['style'] ?? null ) !== $expect['borderStyle'] ) {
+			$errors[] = 'borderStyle expected ' . $expect['borderStyle'] . ', got ' . var_export( $border_all['style'] ?? null, true );
+		}
+	}
+
+	if ( ! empty( $expect['fieldHasNoSpacing'] ) && isset( $attrs['field']['decoration']['spacing'] ) ) {
+		$errors[] = 'field.decoration.spacing should not be set';
+	}
+
+	if ( ! empty( $expect['fieldHasNoBorder'] ) && isset( $attrs['field']['decoration']['border'] ) ) {
+		$errors[] = 'field.decoration.border should not be set for default borders';
+	}
+
+	if ( ! empty( $expect['fieldHasNoBackground'] ) && isset( $attrs['field']['decoration']['background'] ) ) {
+		$errors[] = 'field.decoration.background should not be set for default backgrounds';
+	}
+
+	if ( isset( $expect['fieldFontSize'] ) ) {
+		$size = $attrs['field']['decoration']['font']['font']['desktop']['value']['size'] ?? null;
+		if ( $size !== $expect['fieldFontSize'] ) {
+			$errors[] = 'fieldFontSize expected ' . $expect['fieldFontSize'] . ', got ' . var_export( $size, true );
+		}
+	}
+
 	if ( empty( $errors ) ) {
 		echo "PASS {$name}\n";
 		++$passed;

@@ -1,0 +1,118 @@
+{
+  "name": "field-spacing-and-border",
+  "input": {
+    "gravityform": {
+      "advanced": {
+        "desktop": {
+          "value": {
+            "id": "9",
+            "useAjax": "off"
+          }
+        }
+      }
+    },
+    "label": {
+      "decoration": {
+        "font": {
+          "font": {
+            "desktop": {
+              "value": {
+                "size": "16px"
+              }
+            }
+          }
+        },
+        "spacing": {
+          "desktop": {
+            "value": {
+              "padding": {
+                "top": "0px",
+                "bottom": "0px"
+              }
+            }
+          }
+        }
+      }
+    },
+    "inputGeneral": {
+      "decoration": {
+        "spacing": {
+          "desktop": {
+            "value": {
+              "padding": {
+                "top": "0px",
+                "right": "0px",
+                "bottom": "0px",
+                "left": "0px"
+              },
+              "margin": {
+                "top": "0px",
+                "bottom": "0px"
+              }
+            }
+          }
+        },
+        "border": {
+          "desktop": {
+            "value": {
+              "styles": {
+                "all": {
+                  "width": "1px",
+                  "style": "solid",
+                  "color": "#bbbbbb"
+                }
+              }
+            }
+          }
+        },
+        "background": {
+          "desktop": {
+            "color": {
+              "value": "#eeeeee"
+            }
+          }
+        },
+        "font": {
+          "font": {
+            "desktop": {
+              "value": {
+                "size": "18px",
+                "color": "#333333"
+              }
+            }
+          }
+        }
+      }
+    },
+    "textAndTextarea": {
+      "decoration": {
+        "spacing": {
+          "desktop": {
+            "value": {
+              "padding": {
+                "top": "0px",
+                "bottom": "0px"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "expect": {
+    "formId": "9",
+    "useAjax": "off",
+    "fieldHasNoSpacing": true,
+    "fieldHasNoBorder": true,
+    "fieldHasNoBackground": true,
+    "fieldFontSize": "18px",
+    "mappedContains": ["inputGeneral.font", "label.font→field.labelFont"],
+    "skippedContains": [
+      "inputGeneral.spacing",
+      "textAndTextarea.spacing",
+      "label.spacing",
+      "inputGeneral.border:default",
+      "inputGeneral.background:default"
+    ]
+  }
+}

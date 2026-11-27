@@ -281,7 +281,44 @@ class Divi_GF_Swap_Mapper {
 	}
 
 	/**
+	 * WP Tools inputGeneral decoration defaults (from module.json).
+	 *
+	 * Saved attrs that match these are module defaults, not user overrides, and
+	 * are left unset so the native Divi Gravity Forms preset can apply.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private static function input_general_defaults(): array {
+		return array(
+			'background' => array(
+				'desktop' => array(
+					'color' => array(
+						'value' => '#eeeeee',
+					),
+				),
+			),
+			'border'     => array(
+				'desktop' => array(
+					'value' => array(
+						'styles' => array(
+							'all' => array(
+								'width' => '1px',
+								'style' => 'solid',
+								'color' => '#bbbbbb',
+							),
+						),
+					),
+				),
+			),
+		);
+	}
+
+	/**
 	 * Merge label / input trees into native field.
+	 *
+	 * Input/field spacing is never copied (WP Tools 0 padding collapses native
+	 * field padding). Font, background, and border copy only when they differ
+	 * from WP Tools defaults — i.e. real overrides, not printed defaults.
 	 *
 	 * @param array<string, mixed> $source   Source attrs.
 	 * @param array<string, mixed> $native   Native attrs (by ref).
@@ -290,7 +327,8 @@ class Divi_GF_Swap_Mapper {
 	 * @param array<int, string>   $warnings Warnings (by ref).
 	 */
 	private static function map_field_group( array $source, array &$native, array &$mapped, array &$skipped, array &$warnings ): void {
-		$field = array( 'decoration' => array() );
+		$field    = array( 'decoration' => array() );
+		$defaults = self::input_general_defaults();
 
 		if ( self::has_data( $source, 'label' ) ) {
 			$label = $source['label'];
@@ -298,28 +336,29 @@ class Divi_GF_Swap_Mapper {
 				$field['decoration']['labelFont'] = self::deep_copy( $label['decoration']['font'] );
 				$mapped[]                         = 'label.font→field.labelFont';
 			}
-			if ( isset( $label['decoration']['spacing'] ) && is_array( $label['decoration']['spacing'] ) ) {
-				$input_spacing_empty = ! isset( $source['inputGeneral']['decoration']['spacing'] )
-					|| ! self::tree_has_values( $source['inputGeneral']['decoration']['spacing'] );
-				if ( $input_spacing_empty ) {
-					$field['decoration']['spacing'] = self::deep_copy( $label['decoration']['spacing'] );
-					$mapped[]                       = 'label.spacing→field.spacing';
-				} else {
-					$warnings[] = 'label.spacing:partial';
-				}
+			if ( isset( $label['decoration']['spacing'] ) && is_array( $label['decoration']['spacing'] )
+				&& self::tree_has_values( $label['decoration']['spacing'] ) ) {
+				$skipped[] = 'label.spacing';
 			}
 		}
 
 		if ( self::has_data( $source, 'inputGeneral' ) ) {
 			$ig = $source['inputGeneral']['decoration'] ?? array();
-			foreach ( array( 'font', 'background', 'border', 'spacing' ) as $key ) {
-				if ( isset( $ig[ $key ] ) && is_array( $ig[ $key ] ) ) {
-					$field['decoration'][ $key ] = self::deep_merge(
-						$field['decoration'][ $key ] ?? array(),
-						self::deep_copy( $ig[ $key ] )
-					);
-					$mapped[] = 'inputGeneral.' . $key;
+			foreach ( array( 'font', 'background', 'border' ) as $key ) {
+				if ( ! isset( $ig[ $key ] ) || ! is_array( $ig[ $key ] ) || ! self::tree_has_values( $ig[ $key ] ) ) {
+					continue;
 				}
+				$default = $defaults[ $key ] ?? null;
+				if ( is_array( $default ) && self::decoration_matches_default( $ig[ $key ], $default ) ) {
+					$skipped[] = 'inputGeneral.' . $key . ':default';
+					continue;
+				}
+				$field['decoration'][ $key ] = self::deep_copy( $ig[ $key ] );
+				$mapped[]                    = 'inputGeneral.' . $key;
+			}
+
+			if ( isset( $ig['spacing'] ) && is_array( $ig['spacing'] ) && self::tree_has_values( $ig['spacing'] ) ) {
+				$skipped[] = 'inputGeneral.spacing';
 			}
 		}
 
@@ -328,14 +367,13 @@ class Divi_GF_Swap_Mapper {
 				continue;
 			}
 			$dec = $source[ $overlay ]['decoration'] ?? array();
-			foreach ( array( 'boxShadow', 'spacing' ) as $key ) {
-				if ( ! isset( $dec[ $key ] ) || ! is_array( $dec[ $key ] ) ) {
-					continue;
-				}
-				if ( ! isset( $field['decoration'][ $key ] ) || ! self::tree_has_values( $field['decoration'][ $key ] ) ) {
-					$field['decoration'][ $key ] = self::deep_copy( $dec[ $key ] );
-					$mapped[]                    = $overlay . '.' . $key;
-				}
+			if ( isset( $dec['boxShadow'] ) && is_array( $dec['boxShadow'] ) && self::tree_has_values( $dec['boxShadow'] )
+				&& ( ! isset( $field['decoration']['boxShadow'] ) || ! self::tree_has_values( $field['decoration']['boxShadow'] ) ) ) {
+				$field['decoration']['boxShadow'] = self::deep_copy( $dec['boxShadow'] );
+				$mapped[]                         = $overlay . '.boxShadow';
+			}
+			if ( isset( $dec['spacing'] ) && is_array( $dec['spacing'] ) && self::tree_has_values( $dec['spacing'] ) ) {
+				$skipped[] = $overlay . '.spacing';
 			}
 		}
 
@@ -351,20 +389,18 @@ class Divi_GF_Swap_Mapper {
 			$focus = $source['inputGeneralFocus']['decoration'] ?? array();
 			$moved = false;
 			foreach ( array( 'border', 'background' ) as $key ) {
-				if ( ! isset( $focus[ $key ] ) || ! is_array( $focus[ $key ] ) ) {
+				if ( ! isset( $focus[ $key ] ) || ! is_array( $focus[ $key ] ) || ! self::has_state_branch( $focus[ $key ] ) ) {
 					continue;
 				}
-				if ( self::has_state_branch( $focus[ $key ] ) ) {
-					$field['decoration'][ $key ] = self::deep_merge(
-						$field['decoration'][ $key ] ?? array(),
-						self::deep_copy( $focus[ $key ] )
-					);
-					$moved = true;
-				}
+				$field['decoration'][ $key ] = self::deep_merge(
+					$field['decoration'][ $key ] ?? array(),
+					self::deep_copy( $focus[ $key ] )
+				);
+				$moved = true;
 			}
 			if ( $moved ) {
 				$mapped[] = 'inputGeneralFocus';
-			} else {
+			} elseif ( self::tree_has_values( $focus ) ) {
 				$warnings[] = 'inputGeneralFocus:partial';
 			}
 		}
@@ -372,6 +408,44 @@ class Divi_GF_Swap_Mapper {
 		if ( ! empty( $field['decoration'] ) ) {
 			$native['field'] = $field;
 		}
+	}
+
+	/**
+	 * Whether a decoration tree matches a known WP Tools default.
+	 *
+	 * Backgrounds are compared after normalizing desktop.color.value vs
+	 * desktop.value.color so either stored shape can match the module default.
+	 *
+	 * @param array<string, mixed> $value   Saved decoration subtree.
+	 * @param array<string, mixed> $default Default decoration subtree.
+	 * @return bool
+	 */
+	private static function decoration_matches_default( array $value, array $default ): bool {
+		$left  = self::normalize_background_node( self::deep_copy( $value ) );
+		$right = self::normalize_background_node( self::deep_copy( $default ) );
+		return self::values_equal( $left, $right );
+	}
+
+	/**
+	 * Deep equality for scalars and arrays (order-insensitive for assoc keys).
+	 *
+	 * @param mixed $a First value.
+	 * @param mixed $b Second value.
+	 * @return bool
+	 */
+	private static function values_equal( $a, $b ): bool {
+		if ( is_array( $a ) && is_array( $b ) ) {
+			if ( count( $a ) !== count( $b ) ) {
+				return false;
+			}
+			foreach ( $a as $key => $value ) {
+				if ( ! array_key_exists( $key, $b ) || ! self::values_equal( $value, $b[ $key ] ) ) {
+					return false;
+				}
+			}
+			return true;
+		}
+		return $a === $b;
 	}
 
 	/**

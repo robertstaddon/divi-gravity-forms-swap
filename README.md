@@ -8,12 +8,15 @@ Each replacement copies:
 
 - Gravity Forms form ID
 - Ajax on/off
-- Mappable styles (module shell, title, description, labels, inputs, buttons, validation, confirmation, progress bar, required marker, and matching custom CSS)
+- Mappable styles (module shell, title, description, labels, input fonts/background/borders, buttons, validation, confirmation, progress bar, required marker, and matching custom CSS)
+
+Input field spacing (padding/margin) is not copied. WP Tools often stores `0` values that collapse native Divi field padding. Input font, background, and border are copied only when they differ from WP Tools defaults, so printed defaults are left to the native Divi Gravity Forms preset.
 
 Known gaps (native Divi has no equivalent):
 
 - Hide title / hide description toggles (native always shows both)
 - Field grid row/column gaps
+- Input field padding/margin (left for native defaults)
 - Wrapper spacing (`fieldWrapper`, `inputWrapper`, `footer`, and similar)
 - Send-link button styles
 - Product and list field styles
